@@ -1,11 +1,11 @@
 # ==========================================
 # Fase 1: Compilar Frontend Angular
 # ==========================================
-FROM node:20-alpine AS client-build
+FROM node:22-alpine AS client-build
 WORKDIR /app/client
 
 COPY scoutasset.client/package*.json ./
-RUN npm install
+RUN npm install --no-audit --no-fund --prefer-offline
 
 COPY scoutasset.client/ ./
 RUN npm run build
@@ -29,11 +29,19 @@ WORKDIR /src/ScoutAsset.Server
 RUN dotnet publish ScoutAsset.Server.csproj -c $BUILD_CONFIGURATION -o /app/publish /p:UseAppHost=false
 
 # ==========================================
-# Fase 3: Imagen de Ejecución (Runtime)
+# Fase 3: Runtime ligero Alpine (no-root)
 # ==========================================
-FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS final
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine AS final
+RUN apk add --no-cache icu-libs tzdata
+
 WORKDIR /app
 EXPOSE 8080
-ENV ASPNETCORE_HTTP_PORTS=8080
-COPY --from=build /app/publish .
+ENV ASPNETCORE_HTTP_PORTS=8080 \
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=false \
+    DOTNET_gcServer=0 \
+    TZ=America/Guayaquil
+
+COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
+USER $APP_UID
+
 ENTRYPOINT ["dotnet", "ScoutAsset.Server.dll"]

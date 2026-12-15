@@ -4,14 +4,25 @@ services:
       context: .
       dockerfile: Dockerfile
     container_name: scout-asset-app
-    restart: always
+    restart: unless-stopped
     ports:
-      - "${APP_PORT:-${ASPNETCORE_HTTP_PORTS:-8080}}:${ASPNETCORE_HTTP_PORTS:-8080}"
+      - "127.0.0.1:${APP_PORT:-${ASPNETCORE_HTTP_PORTS:-8080}}:${ASPNETCORE_HTTP_PORTS:-8080}"
     env_file:
       - .env
     environment:
       - ASPNETCORE_ENVIRONMENT=${ASPNETCORE_ENVIRONMENT:-Production}
       - ASPNETCORE_HTTP_PORTS=${ASPNETCORE_HTTP_PORTS:-8080}
+    mem_limit: 384m
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:${ASPNETCORE_HTTP_PORTS:-8080}/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      options:
+        max-size: "5m"
+        max-file: "3"
     networks:
       - infra
 

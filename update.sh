@@ -62,10 +62,10 @@ if command -v docker >/dev/null 2>&1; then
         $DOCKER_CMD network create infra
     fi
 
-    # 5. Reconstruir e iniciar servicios
+    # 5. Reconstruir primero y luego recrear (minimiza el tiempo de corte)
     echo "🐳 [4/4] Reconstruyendo y levantando servicios con compose.yaml..."
-    $DOCKER_CMD compose down
-    $DOCKER_CMD compose up -d --build
+    $DOCKER_CMD compose build
+    $DOCKER_CMD compose up -d
     echo "✅ Servicios desplegados y actualizados correctamente."
 else
     echo "ℹ️  Docker no está disponible en este entorno. Se omitió la reconstrucción de contenedores."
