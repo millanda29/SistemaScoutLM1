@@ -14,9 +14,17 @@ public class ResourceService : IResourceService
 
     public ResourceService(IApplicationDbContext context) => _context = context;
 
-    public async Task<List<Resource>> GetAllAsync(string? search, int? categoryId, int? locationId, string? status)
+    public async Task<List<Resource>> GetAllAsync(
+        string? search,
+        int? categoryId,
+        int? locationId,
+        string? status,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
         var query = _context.Resources
+            .AsNoTracking()
             .Include(r => r.Category)
             .Include(r => r.Location)
             .Where(r => r.IsActive)
@@ -37,14 +45,24 @@ public class ResourceService : IResourceService
         if (!string.IsNullOrEmpty(status))
             query = query.Where(r => r.AdministrativeStatus == status);
 
-        return await query.OrderBy(r => r.Code).ToListAsync();
+        query = query.OrderBy(r => r.Code);
+
+        if (page.HasValue && pageSize.HasValue)
+        {
+            var safePage = Math.Max(1, page.Value);
+            var safeSize = Math.Clamp(pageSize.Value, 1, 200);
+            query = query.Skip((safePage - 1) * safeSize).Take(safeSize);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<Resource?> GetByIdAsync(int id) =>
+    public async Task<Resource?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         await _context.Resources
+            .AsNoTracking()
             .Include(r => r.Category)
             .Include(r => r.Location)
-            .FirstOrDefaultAsync(r => r.Id == id);
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public async Task<Resource> CreateAsync(CreateResourceRequest request, string currentUserId)
     {
@@ -76,13 +94,12 @@ public class ResourceService : IResourceService
         };
 
         _context.Resources.Add(resource);
-        await _context.SaveChangesAsync();
 
         if (!string.IsNullOrEmpty(request.CurrentResponsibleId))
         {
             _context.ResourceAssignments.Add(new ResourceAssignment
             {
-                ResourceId = resource.Id,
+                Resource = resource,
                 UserId = request.CurrentResponsibleId,
                 AssignedById = currentUserId,
                 AssignmentType = "CUSTODIA_PERMANENTE",
@@ -93,10 +110,10 @@ public class ResourceService : IResourceService
 
         var movement = new Movement
         {
-            ResourceId = resource.Id,
+            Resource = resource,
             Type = nameof(MovementType.REGISTRO),
             Description = $"Registro inicial del recurso {code}",
-            NewStatus = nameof(AdministrativeStatus.REGISTRADO),
+            NewStatus = resource.AdministrativeStatus,
             NewLocationId = request.LocationId,
             PerformedById = currentUserId,
             PerformedAt = DateTime.UtcNow

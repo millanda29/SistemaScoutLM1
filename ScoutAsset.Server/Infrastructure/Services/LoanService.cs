@@ -13,9 +13,14 @@ public class LoanService : ILoanService
 
     public LoanService(IApplicationDbContext context) => _context = context;
 
-    public async Task<List<Loan>> GetAllAsync(string? status)
+    public async Task<List<Loan>> GetAllAsync(
+        string? status,
+        int? page = null,
+        int? pageSize = null,
+        CancellationToken cancellationToken = default)
     {
         var query = _context.Loans
+            .AsNoTracking()
             .Include(l => l.Items)
             .ThenInclude(li => li.Resource)
             .AsQueryable();
@@ -23,14 +28,24 @@ public class LoanService : ILoanService
         if (!string.IsNullOrEmpty(status))
             query = query.Where(l => l.Status == status);
 
-        return await query.OrderByDescending(l => l.CreatedAt).ToListAsync();
+        query = query.OrderByDescending(l => l.CreatedAt);
+
+        if (page.HasValue && pageSize.HasValue)
+        {
+            var safePage = Math.Max(1, page.Value);
+            var safeSize = Math.Clamp(pageSize.Value, 1, 200);
+            query = query.Skip((safePage - 1) * safeSize).Take(safeSize);
+        }
+
+        return await query.ToListAsync(cancellationToken);
     }
 
-    public async Task<Loan?> GetByIdAsync(int id) =>
+    public async Task<Loan?> GetByIdAsync(int id, CancellationToken cancellationToken = default) =>
         await _context.Loans
+            .AsNoTracking()
             .Include(l => l.Items)
             .ThenInclude(li => li.Resource)
-            .FirstOrDefaultAsync(l => l.Id == id);
+            .FirstOrDefaultAsync(l => l.Id == id, cancellationToken);
 
     public async Task<Loan> CreateRequestAsync(RequestLoanRequest request, string currentUserId)
     {
@@ -103,6 +118,9 @@ public class LoanService : ILoanService
         var loan = await _context.Loans.FindAsync(id)
             ?? throw new KeyNotFoundException("Préstamo no encontrado");
 
+        if (loan.Status != nameof(LoanStatus.SOLICITADO))
+            throw new InvalidOperationException("El préstamo no está en estado SOLICITADO");
+
         loan.Status = nameof(LoanStatus.RECHAZADO);
         loan.ApproverId = currentUserId;
         loan.RejectionReason = request.Reason;
@@ -131,6 +149,7 @@ public class LoanService : ILoanService
             var resource = await _context.Resources.FindAsync(item.ResourceId);
             if (resource != null)
             {
+                var previousStatus = resource.AdministrativeStatus;
                 resource.AdministrativeStatus = nameof(AdministrativeStatus.PRESTADO);
                 resource.UpdatedAt = DateTime.UtcNow;
 
@@ -139,7 +158,7 @@ public class LoanService : ILoanService
                     ResourceId = resource.Id,
                     Type = nameof(MovementType.PRESTAMO),
                     Description = $"Préstamo #{loan.RequestNumber}",
-                    PreviousStatus = nameof(AdministrativeStatus.DISPONIBLE),
+                    PreviousStatus = previousStatus,
                     NewStatus = nameof(AdministrativeStatus.PRESTADO),
                     ReferenceType = "LOAN",
                     ReferenceId = loan.Id,

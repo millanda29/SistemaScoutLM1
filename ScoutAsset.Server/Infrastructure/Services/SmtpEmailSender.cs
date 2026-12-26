@@ -55,7 +55,7 @@ public class SmtpEmailSender : IEmailSender
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to send email to {Email} via SMTP", email);
-            // Do not throw to avoid crashing parent transaction if SMTP is not configured
+            throw;
         }
     }
 }

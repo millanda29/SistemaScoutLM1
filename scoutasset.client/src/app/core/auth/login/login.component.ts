@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { ChangeDetectorRef, Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { MatDialog } from '@angular/material/dialog';
 import { MatSnackBar } from '@angular/material/snack-bar';
@@ -23,7 +23,8 @@ export class LoginComponent {
     private auth: AuthService,
     private router: Router,
     private dialog: MatDialog,
-    private snackBar: MatSnackBar
+    private snackBar: MatSnackBar,
+    private cdr: ChangeDetectorRef
   ) {}
 
   login() {
@@ -40,11 +41,13 @@ export class LoginComponent {
       .subscribe({
         next: () => {
           this.loading = false;
+          this.cdr.detectChanges();
           this.router.navigate(['/dashboard']);
         },
         error: (err: any) => {
           this.loading = false;
           this.error = err.error?.message || 'Credenciales inválidas';
+          this.cdr.detectChanges();
         },
       });
   }

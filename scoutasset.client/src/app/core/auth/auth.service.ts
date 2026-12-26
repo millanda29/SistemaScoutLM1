@@ -69,11 +69,30 @@ export class AuthService {
   private loadSession() {
     const token = localStorage.getItem(this.tokenKey);
     const userData = localStorage.getItem(this.userKey);
-    if (token && userData) {
+    if (!token || !userData) return;
+
+    try {
+      if (this.isTokenExpired(token)) {
+        localStorage.removeItem(this.tokenKey);
+        localStorage.removeItem(this.userKey);
+        return;
+      }
       const user = JSON.parse(userData);
       this.isAuthenticated.set(true);
-      this.userRoles.set(user.roles);
-      this.userName.set(user.userName);
+      this.userRoles.set(Array.isArray(user?.roles) ? user.roles : []);
+      this.userName.set(typeof user?.userName === 'string' ? user.userName : '');
+    } catch {
+      localStorage.removeItem(this.tokenKey);
+      localStorage.removeItem(this.userKey);
     }
+  }
+
+  private isTokenExpired(token: string): boolean {
+    const parts = token.split('.');
+    if (parts.length !== 3) return true;
+    const base64 = parts[1].replace(/-/g, '+').replace(/_/g, '/');
+    const payload = JSON.parse(atob(base64));
+    if (typeof payload?.exp !== 'number') return false;
+    return payload.exp * 1000 <= Date.now();
   }
 }
