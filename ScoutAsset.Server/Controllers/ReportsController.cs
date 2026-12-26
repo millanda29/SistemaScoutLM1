@@ -19,9 +19,10 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("inventory")]
-    public async Task<IActionResult> GeneralInventory()
+    public async Task<IActionResult> GeneralInventory(CancellationToken cancellationToken)
     {
         var resources = await _context.Resources
+            .AsNoTracking()
             .Include(r => r.Category)
             .Include(r => r.Location)
             .Where(r => r.IsActive)
@@ -40,15 +41,16 @@ public class ReportsController : ControllerBase
                 r.AppraisedValue,
                 r.CreatedAt
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(resources);
     }
 
     [HttpGet("by-category")]
-    public async Task<IActionResult> ByCategory()
+    public async Task<IActionResult> ByCategory(CancellationToken cancellationToken)
     {
         var result = await _context.Categories
+            .AsNoTracking()
             .Where(c => c.IsActive)
             .Select(c => new
             {
@@ -58,28 +60,29 @@ public class ReportsController : ControllerBase
                 Prestados = c.Resources.Count(r => r.IsActive && r.AdministrativeStatus == nameof(AdministrativeStatus.PRESTADO)),
                 EnMantenimiento = c.Resources.Count(r => r.IsActive && r.AdministrativeStatus == nameof(AdministrativeStatus.EN_MANTENIMIENTO))
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(result);
     }
 
     [HttpGet("by-location")]
-    public async Task<IActionResult> ByLocation()
+    public async Task<IActionResult> ByLocation(CancellationToken cancellationToken)
     {
         var result = await _context.Locations
+            .AsNoTracking()
             .Where(l => l.IsActive)
             .Select(l => new
             {
                 Location = l.Name,
                 Total = l.Resources.Count(r => r.IsActive)
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(result);
     }
 
     [HttpGet("by-status")]
-    public async Task<IActionResult> ByStatus()
+    public async Task<IActionResult> ByStatus(CancellationToken cancellationToken)
     {
         var statuses = new[]
         {
@@ -92,27 +95,35 @@ public class ReportsController : ControllerBase
             nameof(AdministrativeStatus.DADO_DE_BAJA)
         };
 
-        var result = new List<object>();
-        foreach (var status in statuses)
-        {
-            var count = await _context.Resources
-                .CountAsync(r => r.IsActive && r.AdministrativeStatus == status);
-            result.Add(new { Status = status, Total = count });
-        }
+        var counts = await _context.Resources
+            .AsNoTracking()
+            .Where(r => r.IsActive)
+            .GroupBy(r => r.AdministrativeStatus)
+            .Select(g => new { Status = g.Key, Total = g.Count() })
+            .ToDictionaryAsync(x => x.Status, x => x.Total, cancellationToken);
+
+        var result = statuses
+            .Select(status => new
+            {
+                Status = status,
+                Total = counts.TryGetValue(status, out var total) ? total : 0
+            })
+            .ToList();
 
         return Ok(result);
     }
 
     [HttpGet("active-loans")]
-    public async Task<IActionResult> ActiveLoans()
+    public async Task<IActionResult> ActiveLoans(CancellationToken cancellationToken)
     {
-        var dirigentes = await _context.Dirigentes.ToDictionaryAsync(d => d.Id.ToString(), d => $"{d.Nombres} {d.Apellidos}");
+        var dirigentes = await _context.Dirigentes.AsNoTracking().ToDictionaryAsync(d => d.Id.ToString(), d => $"{d.Nombres} {d.Apellidos}", cancellationToken);
         var loans = await _context.Loans
+            .AsNoTracking()
             .Include(l => l.Items)
             .ThenInclude(li => li.Resource)
             .Where(l => l.Status == nameof(LoanStatus.PRESTADO) || l.Status == nameof(LoanStatus.ENTREGADO))
             .OrderBy(l => l.ExpectedReturnDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var result = loans.Select(l => new
         {
@@ -131,16 +142,17 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("overdue-loans")]
-    public async Task<IActionResult> OverdueLoans()
+    public async Task<IActionResult> OverdueLoans(CancellationToken cancellationToken)
     {
-        var dirigentes = await _context.Dirigentes.ToDictionaryAsync(d => d.Id.ToString(), d => $"{d.Nombres} {d.Apellidos}");
+        var dirigentes = await _context.Dirigentes.AsNoTracking().ToDictionaryAsync(d => d.Id.ToString(), d => $"{d.Nombres} {d.Apellidos}", cancellationToken);
         var loans = await _context.Loans
+            .AsNoTracking()
             .Include(l => l.Items)
             .ThenInclude(li => li.Resource)
             .Where(l => (l.Status == nameof(LoanStatus.PRESTADO) || l.Status == nameof(LoanStatus.ENTREGADO))
                 && l.ExpectedReturnDate < DateTime.UtcNow)
             .OrderBy(l => l.ExpectedReturnDate)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var result = loans.Select(l => new
         {
@@ -159,9 +171,10 @@ public class ReportsController : ControllerBase
     }
 
     [HttpGet("pending-maintenance")]
-    public async Task<IActionResult> PendingMaintenance()
+    public async Task<IActionResult> PendingMaintenance(CancellationToken cancellationToken)
     {
         var maintenances = await _context.Maintenances
+            .AsNoTracking()
             .Include(m => m.Resource)
             .Where(m => m.Status == nameof(MaintenanceStatus.PROGRAMADO)
                 || m.Status == nameof(MaintenanceStatus.PENDIENTE)
@@ -176,7 +189,7 @@ public class ReportsController : ControllerBase
                 m.ScheduledDate,
                 m.Description
             })
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(maintenances);
     }
@@ -185,9 +198,11 @@ public class ReportsController : ControllerBase
     public async Task<IActionResult> Movements(
         [FromQuery] DateTime? from,
         [FromQuery] DateTime? to,
-        [FromQuery] string? type)
+        [FromQuery] string? type,
+        CancellationToken cancellationToken)
     {
         var query = _context.Movements
+            .AsNoTracking()
             .Include(m => m.Resource)
             .AsQueryable();
 
@@ -214,7 +229,7 @@ public class ReportsController : ControllerBase
                 m.PerformedById
             })
             .Take(500)
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         return Ok(result);
     }

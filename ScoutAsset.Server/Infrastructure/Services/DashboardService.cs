@@ -12,9 +12,10 @@ public class DashboardService : IDashboardService
 
     public DashboardService(IApplicationDbContext context) => _context = context;
 
-    public async Task<DashboardResponse> GetAsync()
+    public async Task<DashboardResponse> GetAsync(CancellationToken cancellationToken = default)
     {
         var resourceStats = await _context.Resources
+            .AsNoTracking()
             .Where(r => r.IsActive)
             .GroupBy(r => 1)
             .Select(g => new
@@ -30,12 +31,14 @@ public class DashboardService : IDashboardService
                 TotalCost = g.Sum(r => r.AcquisitionCost ?? 0),
                 TotalAppraised = g.Sum(r => r.AppraisedValue ?? 0)
             })
-            .FirstOrDefaultAsync();
+            .FirstOrDefaultAsync(cancellationToken);
 
         var prestamosVencidos = await _context.Loans
-            .CountAsync(l => (l.Status == nameof(LoanStatus.PRESTADO) || l.Status == nameof(LoanStatus.ENTREGADO)) && l.ExpectedReturnDate < DateTime.UtcNow);
+            .AsNoTracking()
+            .CountAsync(l => (l.Status == nameof(LoanStatus.PRESTADO) || l.Status == nameof(LoanStatus.ENTREGADO)) && l.ExpectedReturnDate < DateTime.UtcNow, cancellationToken);
 
         var categoryStats = await _context.Categories
+            .AsNoTracking()
             .Where(c => c.IsActive)
             .Select(c => new
             {
@@ -46,9 +49,10 @@ public class DashboardService : IDashboardService
             .OrderByDescending(c => c.Count)
             .Take(6)
             .Select(c => new CategoryStatDto(c.Category, c.Count, c.Disponibles))
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var recentMovements = await _context.Movements
+            .AsNoTracking()
             .Include(m => m.Resource)
             .OrderByDescending(m => m.PerformedAt)
             .Take(6)
@@ -59,7 +63,7 @@ public class DashboardService : IDashboardService
                 m.Description,
                 m.PerformedAt
             ))
-            .ToListAsync();
+            .ToListAsync(cancellationToken);
 
         var total = resourceStats?.Total ?? 0;
         var disponibles = resourceStats?.Disponibles ?? 0;

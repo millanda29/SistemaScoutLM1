@@ -5,8 +5,8 @@ namespace ScoutAsset.Server.Application.Services;
 
 public interface IResourceService
 {
-    Task<List<Resource>> GetAllAsync(string? search, int? categoryId, int? locationId, string? status);
-    Task<Resource?> GetByIdAsync(int id);
+    Task<List<Resource>> GetAllAsync(string? search, int? categoryId, int? locationId, string? status, int? page = null, int? pageSize = null, CancellationToken cancellationToken = default);
+    Task<Resource?> GetByIdAsync(int id, CancellationToken cancellationToken = default);
     Task<Resource> CreateAsync(CreateResourceRequest request, string currentUserId);
     Task UpdateAsync(int id, UpdateResourceRequest request);
     Task ChangeLocationAsync(int id, ChangeLocationRequest request, string currentUserId);

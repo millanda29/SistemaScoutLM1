@@ -4,5 +4,5 @@ namespace ScoutAsset.Server.Application.Services;
 
 public interface IDashboardService
 {
-    Task<DashboardResponse> GetAsync();
+    Task<DashboardResponse> GetAsync(CancellationToken cancellationToken = default);
 }

@@ -14,9 +14,9 @@ public class DashboardController : ControllerBase
     public DashboardController(IDashboardService service) => _service = service;
 
     [HttpGet]
-    public async Task<IActionResult> Get()
+    public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
-        var data = await _service.GetAsync();
+        var data = await _service.GetAsync(cancellationToken);
         return Ok(data);
     }
 }

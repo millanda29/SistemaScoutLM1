@@ -23,9 +23,12 @@ public class ResourcesController : ControllerBase
         [FromQuery] string? search,
         [FromQuery] int? categoryId,
         [FromQuery] int? locationId,
-        [FromQuery] string? status)
+        [FromQuery] string? status,
+        [FromQuery] int? page,
+        [FromQuery] int? pageSize,
+        CancellationToken cancellationToken)
     {
-        var resources = await _service.GetAllAsync(search, categoryId, locationId, status);
+        var resources = await _service.GetAllAsync(search, categoryId, locationId, status, page, pageSize, cancellationToken);
         var result = resources.Select(r => new
         {
             r.Id, r.Code, r.Name, r.Description, r.CategoryId,
@@ -38,9 +41,9 @@ public class ResourcesController : ControllerBase
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(int id)
+    public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
-        var resource = await _service.GetByIdAsync(id);
+        var resource = await _service.GetByIdAsync(id, cancellationToken);
         if (resource == null) return NotFound();
         return Ok(new
         {
@@ -54,6 +57,7 @@ public class ResourcesController : ControllerBase
         });
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateResourceRequest request)
     {
@@ -74,6 +78,7 @@ public class ResourcesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] UpdateResourceRequest request)
     {
@@ -85,6 +90,7 @@ public class ResourcesController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/location")]
     public async Task<IActionResult> ChangeLocation(int id, [FromBody] ChangeLocationRequest request)
     {
@@ -96,6 +102,7 @@ public class ResourcesController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/responsible")]
     public async Task<IActionResult> ChangeResponsible(int id, [FromBody] ChangeResponsibleRequest request)
     {
@@ -114,6 +121,7 @@ public class ResourcesController : ControllerBase
         return Ok(movements);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -125,6 +133,7 @@ public class ResourcesController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost("import")]
     public async Task<IActionResult> Import([FromForm] IFormFile file)
     {

@@ -17,8 +17,8 @@ public record UserDetailDto(
 
 public interface IUserService
 {
-    Task<List<UserDetailDto>> GetAllAsync();
-    Task<UserDetailDto?> GetByIdAsync(string id);
+    Task<List<UserDetailDto>> GetAllAsync(CancellationToken cancellationToken = default);
+    Task<UserDetailDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default);
     Task<IdentityUser> CreateAsync(CreateUserRequest request);
     Task UpdateAsync(string id, UpdateUserRequest request);
     Task DeleteAsync(string id);

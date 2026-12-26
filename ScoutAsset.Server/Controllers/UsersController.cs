@@ -15,16 +15,16 @@ public class UsersController : ControllerBase
     public UsersController(IUserService service) => _service = service;
 
     [HttpGet]
-    public async Task<IActionResult> GetAll()
+    public async Task<IActionResult> GetAll(CancellationToken cancellationToken)
     {
-        var users = await _service.GetAllAsync();
+        var users = await _service.GetAllAsync(cancellationToken);
         return Ok(users);
     }
 
     [HttpGet("{id}")]
-    public async Task<IActionResult> GetById(string id)
+    public async Task<IActionResult> GetById(string id, CancellationToken cancellationToken)
     {
-        var user = await _service.GetByIdAsync(id);
+        var user = await _service.GetByIdAsync(id, cancellationToken);
         if (user == null) return NotFound();
         return Ok(user);
     }

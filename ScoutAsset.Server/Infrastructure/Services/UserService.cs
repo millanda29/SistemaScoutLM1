@@ -26,37 +26,63 @@ public class UserService : IUserService
         _emailSender = emailSender;
     }
 
-    public async Task<List<UserDetailDto>> GetAllAsync()
+    public async Task<List<UserDetailDto>> GetAllAsync(CancellationToken cancellationToken = default)
     {
-        var users = await _userManager.Users.ToListAsync();
-        var result = new List<UserDetailDto>();
+        var users = await _userManager.Users.AsNoTracking().ToListAsync(cancellationToken);
+        var profiles = await _context.UserProfiles
+            .AsNoTracking()
+            .ToDictionaryAsync(p => p.UserId, cancellationToken);
 
-        foreach (var user in users)
+        Dictionary<string, List<string>> rolesByUser;
+        if (_context is ScoutAsset.Server.Infrastructure.Persistence.AppDbContext appDb)
         {
-            var profile = await _context.UserProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
-            var roles = (await _userManager.GetRolesAsync(user)).ToList();
+            var userRoles = await appDb.UserRoles
+                .AsNoTracking()
+                .Join(appDb.Roles.AsNoTracking(),
+                    ur => ur.RoleId,
+                    r => r.Id,
+                    (ur, r) => new { ur.UserId, RoleName = r.Name! })
+                .ToListAsync(cancellationToken);
 
-            result.Add(new UserDetailDto(
-                user.Id,
-                user.UserName ?? string.Empty,
-                user.Email ?? string.Empty,
-                profile?.CI ?? string.Empty,
-                profile?.Nombres ?? string.Empty,
-                profile?.Apellidos ?? string.Empty,
-                profile?.Telefono ?? string.Empty,
-                roles
-            ));
+            rolesByUser = userRoles
+                .GroupBy(x => x.UserId)
+                .ToDictionary(g => g.Key, g => g.Select(x => x.RoleName).ToList());
+        }
+        else
+        {
+            rolesByUser = new Dictionary<string, List<string>>();
+            foreach (var user in users)
+            {
+                rolesByUser[user.Id] = (await _userManager.GetRolesAsync(user)).ToList();
+            }
         }
 
-        return result.OrderBy(u => u.UserName).ToList();
+        return users
+            .Select(user =>
+            {
+                profiles.TryGetValue(user.Id, out var profile);
+                rolesByUser.TryGetValue(user.Id, out var roles);
+                return new UserDetailDto(
+                    user.Id,
+                    user.UserName ?? string.Empty,
+                    user.Email ?? string.Empty,
+                    profile?.CI ?? string.Empty,
+                    profile?.Nombres ?? string.Empty,
+                    profile?.Apellidos ?? string.Empty,
+                    profile?.Telefono ?? string.Empty,
+                    roles ?? new List<string>()
+                );
+            })
+            .OrderBy(u => u.UserName)
+            .ToList();
     }
 
-    public async Task<UserDetailDto?> GetByIdAsync(string id)
+    public async Task<UserDetailDto?> GetByIdAsync(string id, CancellationToken cancellationToken = default)
     {
         var user = await _userManager.FindByIdAsync(id);
         if (user == null) return null;
 
-        var profile = await _context.UserProfiles.FirstOrDefaultAsync(p => p.UserId == user.Id);
+        var profile = await _context.UserProfiles.AsNoTracking().FirstOrDefaultAsync(p => p.UserId == user.Id, cancellationToken);
         var roles = (await _userManager.GetRolesAsync(user)).ToList();
 
         return new UserDetailDto(
@@ -310,10 +336,26 @@ public class UserService : IUserService
         return string.Empty;
     }
 
-    private string GenerateRandomPassword()
+    private static string GenerateRandomPassword()
     {
-        const string chars = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ1234567890!@#$";
-        return new string(Enumerable.Repeat(chars, 10)
-            .Select(s => s[Random.Shared.Next(s.Length)]).ToArray());
+        const string lower = "abcdefghijklmnopqrstuvwxyz";
+        const string upper = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        const string digits = "0123456789";
+        const string special = "!@#$%&*";
+        const string all = lower + upper + digits + special;
+
+        var chars = new char[12];
+        chars[0] = lower[System.Security.Cryptography.RandomNumberGenerator.GetInt32(lower.Length)];
+        chars[1] = upper[System.Security.Cryptography.RandomNumberGenerator.GetInt32(upper.Length)];
+        chars[2] = digits[System.Security.Cryptography.RandomNumberGenerator.GetInt32(digits.Length)];
+        chars[3] = special[System.Security.Cryptography.RandomNumberGenerator.GetInt32(special.Length)];
+
+        for (int i = 4; i < chars.Length; i++)
+        {
+            chars[i] = all[System.Security.Cryptography.RandomNumberGenerator.GetInt32(all.Length)];
+        }
+
+        System.Security.Cryptography.RandomNumberGenerator.Shuffle(chars.AsSpan());
+        return new string(chars);
     }
 }
