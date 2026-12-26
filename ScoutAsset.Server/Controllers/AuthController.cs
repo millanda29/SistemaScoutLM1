@@ -1,5 +1,7 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ScoutAsset.Server.Application.Models.Auth;
 using ScoutAsset.Server.Application.Services;
 using System.Security.Claims;
@@ -9,20 +11,27 @@ namespace ScoutAsset.Server.Controllers;
 
 [ApiController]
 [Route("api/[controller]")]
+[EnableRateLimiting("auth")]
 public class AuthController : ControllerBase
 {
     private readonly IAuthService _service;
     private readonly UserManager<IdentityUser> _userManager;
     private readonly IEmailSender _emailSender;
+    private readonly IConfiguration _configuration;
+    private readonly ILogger<AuthController> _logger;
 
     public AuthController(
         IAuthService service, 
         UserManager<IdentityUser> userManager,
-        IEmailSender emailSender)
+        IEmailSender emailSender,
+        IConfiguration configuration,
+        ILogger<AuthController> logger)
     {
         _service = service;
         _userManager = userManager;
         _emailSender = emailSender;
+        _configuration = configuration;
+        _logger = logger;
     }
 
     [HttpPost("login")]
@@ -36,6 +45,7 @@ public class AuthController : ControllerBase
         catch (UnauthorizedAccessException ex) { return Unauthorized(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN")]
     [HttpPost("register")]
     public async Task<IActionResult> Register([FromBody] RegisterRequest request)
     {
@@ -59,12 +69,26 @@ public class AuthController : ControllerBase
         var token = await _userManager.GeneratePasswordResetTokenAsync(user);
         var encodedToken = HttpUtility.UrlEncode(token);
         var encodedEmail = HttpUtility.UrlEncode(user.Email);
-        var resetLink = $"https://localhost:49698/reset-password?token={encodedToken}&email={encodedEmail}";
+        var baseUrl = _configuration["Frontend:BaseUrl"]?.TrimEnd('/');
+        if (string.IsNullOrWhiteSpace(baseUrl))
+        {
+            baseUrl = $"{Request.Scheme}://{Request.Host}";
+        }
+        var resetLink = $"{baseUrl}/reset-password?token={encodedToken}&email={encodedEmail}";
 
         var subject = "Restablece tu contraseña - ScoutAsset";
         var body = ScoutAsset.Server.Infrastructure.Services.EmailTemplates.GetForgotPasswordEmail(user.UserName ?? string.Empty, resetLink);
 
-        await _emailSender.SendEmailAsync(user.Email!, subject, body);
+        try
+        {
+            await _emailSender.SendEmailAsync(user.Email!, subject, body);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Error enviando correo de recuperación a {Email}", user.Email);
+            return StatusCode(StatusCodes.Status500InternalServerError,
+                new { message = "No se pudo enviar el correo de restablecimiento. Intenta nuevamente más tarde." });
+        }
 
         return Ok(new { message = "Si el correo está registrado, recibirás un enlace de restablecimiento" });
     }

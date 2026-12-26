@@ -39,6 +39,7 @@ public class RetirementsController : ControllerBase
         return Ok(retirement);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPost]
     public async Task<IActionResult> CreateRequest([FromBody] RequestRetirementRequest request)
     {
@@ -50,6 +51,7 @@ public class RetirementsController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPatch("{id}/review")]
     public async Task<IActionResult> Review(int id)
     {
@@ -62,6 +64,7 @@ public class RetirementsController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,JEFE_GRUPO")]
     [HttpPatch("{id}/authorize")]
     public async Task<IActionResult> Authorize(int id)
     {
@@ -74,6 +77,7 @@ public class RetirementsController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,JEFE_GRUPO")]
     [HttpPatch("{id}/reject")]
     public async Task<IActionResult> Reject(int id, [FromBody] RejectRetirementRequest request)
     {
@@ -85,6 +89,7 @@ public class RetirementsController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPatch("{id}/execute")]
     public async Task<IActionResult> Execute(int id)
     {

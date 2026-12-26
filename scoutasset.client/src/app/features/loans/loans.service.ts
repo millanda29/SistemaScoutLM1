@@ -34,4 +34,8 @@ export class LoansService {
   returnLoan(id: number, data: { conditionAtReturn: string; damagesDetected?: string }): Observable<Loan> {
     return this.http.patch<Loan>(`/api/Loans/${id}/return`, data);
   }
+
+  getDocument(path: string): Observable<Blob> {
+    return this.http.get(path, { responseType: 'blob' });
+  }
 }

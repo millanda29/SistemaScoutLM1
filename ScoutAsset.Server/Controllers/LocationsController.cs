@@ -29,6 +29,7 @@ public class LocationsController : ControllerBase
         return Ok(location);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateLocationRequest request)
     {
@@ -36,6 +37,7 @@ public class LocationsController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = location.Id }, location);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] CreateLocationRequest request)
     {
@@ -48,6 +50,7 @@ public class LocationsController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -60,6 +63,7 @@ public class LocationsController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPost("import")]
     public async Task<IActionResult> Import([FromForm] IFormFile file)
     {

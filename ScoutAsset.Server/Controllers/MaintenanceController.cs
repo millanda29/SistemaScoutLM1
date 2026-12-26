@@ -40,6 +40,7 @@ public class MaintenanceController : ControllerBase
         return Ok(maintenance);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateMaintenanceRequest request)
     {
@@ -51,6 +52,7 @@ public class MaintenanceController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/start")]
     public async Task<IActionResult> Start(int id)
     {
@@ -62,6 +64,7 @@ public class MaintenanceController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/complete")]
     public async Task<IActionResult> Complete(int id, [FromBody] CompleteMaintenanceRequest request)
     {
@@ -86,6 +89,7 @@ public class MaintenanceController : ControllerBase
         return Ok(result);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPost("auto-schedule")]
     public async Task<IActionResult> AutoSchedule([FromQuery] int intervalMonths = 6)
     {

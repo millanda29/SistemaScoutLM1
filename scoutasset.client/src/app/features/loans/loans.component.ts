@@ -35,10 +35,15 @@ export class LoansComponent implements OnInit {
   }
 
   load() {
-    this.service.getAll().subscribe((res) => {
-      this.dataSource.data = res;
-      this.dataSource.paginator = this.paginator;
-      this.dataSource.sort = this.sort;
+    this.service.getAll().subscribe({
+      next: (res) => {
+        this.dataSource.data = res;
+        this.dataSource.paginator = this.paginator;
+        this.dataSource.sort = this.sort;
+      },
+      error: (err) => {
+        this.snackBar.open(err?.error?.message || 'Error al cargar los préstamos', 'Cerrar', { duration: 4000 });
+      },
     });
   }
 
@@ -68,6 +73,9 @@ export class LoansComponent implements OnInit {
             this.snackBar.open('Préstamo aprobado', 'Cerrar', { duration: 3000 });
             this.load();
           },
+          error: (err) => {
+            this.snackBar.open(err?.error?.message || 'Error al aprobar el préstamo', 'Cerrar', { duration: 4000 });
+          },
         });
       });
   }
@@ -84,6 +92,9 @@ export class LoansComponent implements OnInit {
             this.snackBar.open('Préstamo rechazado', 'Cerrar', { duration: 3000 });
             this.load();
           },
+          error: (err) => {
+            this.snackBar.open(err?.error?.message || 'Error al rechazar el préstamo', 'Cerrar', { duration: 4000 });
+          },
         });
       });
   }
@@ -96,6 +107,9 @@ export class LoansComponent implements OnInit {
           next: () => {
             this.snackBar.open('Préstamo entregado', 'Cerrar', { duration: 3000 });
             this.load();
+          },
+          error: (err) => {
+            this.snackBar.open(err?.error?.message || 'Error al entregar el préstamo', 'Cerrar', { duration: 4000 });
           },
         });
       });
@@ -124,7 +138,23 @@ export class LoansComponent implements OnInit {
             this.snackBar.open('Préstamo devuelto', 'Cerrar', { duration: 3000 });
             this.load();
           },
+          error: (err) => {
+            this.snackBar.open(err?.error?.message || 'Error al devolver el préstamo', 'Cerrar', { duration: 4000 });
+          },
         });
       });
+  }
+
+  viewPdf(path: string) {
+    this.service.getDocument(path).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        window.open(url, '_blank');
+        setTimeout(() => URL.revokeObjectURL(url), 60000);
+      },
+      error: () => {
+        this.snackBar.open('No se pudo cargar el documento PDF', 'Cerrar', { duration: 3000 });
+      },
+    });
   }
 }

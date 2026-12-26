@@ -39,6 +39,7 @@ public class LossesController : ControllerBase
         return Ok(loss);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost]
     public async Task<IActionResult> Report([FromBody] ReportLossRequest request)
     {
@@ -50,6 +51,7 @@ public class LossesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,JEFE_GRUPO")]
     [HttpPatch("{id}/confirm")]
     public async Task<IActionResult> Confirm(int id)
     {
@@ -62,6 +64,7 @@ public class LossesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/recover")]
     public async Task<IActionResult> Recover(int id)
     {
@@ -73,6 +76,7 @@ public class LossesController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/investigate")]
     public async Task<IActionResult> Investigate(int id, [FromBody] InvestigateRequest request)
     {

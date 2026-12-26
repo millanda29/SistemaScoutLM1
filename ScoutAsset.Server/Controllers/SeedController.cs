@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -6,6 +7,7 @@ using ScoutAsset.Server.Domain.Entities;
 
 namespace ScoutAsset.Server.Controllers;
 
+[Authorize(Roles = "ADMIN")]
 [ApiController]
 [Route("api/[controller]")]
 public class SeedController : ControllerBase
@@ -14,22 +16,27 @@ public class SeedController : ControllerBase
     private readonly RoleManager<IdentityRole> _roleManager;
     private readonly IApplicationDbContext _context;
     private readonly IConfiguration _configuration;
+    private readonly IWebHostEnvironment _env;
 
     public SeedController(
         UserManager<IdentityUser> userManager,
         RoleManager<IdentityRole> roleManager,
         IApplicationDbContext context,
-        IConfiguration configuration)
+        IConfiguration configuration,
+        IWebHostEnvironment env)
     {
         _userManager = userManager;
         _roleManager = roleManager;
         _context = context;
         _configuration = configuration;
+        _env = env;
     }
 
     [HttpPost]
     public async Task<IActionResult> Seed()
     {
+        if (!_env.IsDevelopment())
+            return NotFound();
         // Roles
         var roles = new[] { "ADMIN", "SUPERINTENDENTE", "JEFE_GRUPO", "CUSTODIO", "SOLICITANTE", "AUXILIAR" };
         foreach (var role in roles)

@@ -63,6 +63,7 @@ public class PhysicalInventoryController : ControllerBase
         return Ok(MapToDto(inventory));
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateInventoryRequest request)
     {
@@ -70,6 +71,7 @@ public class PhysicalInventoryController : ControllerBase
         return CreatedAtAction(nameof(GetById), new { id = inventory.Id }, MapToDto(inventory));
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/start")]
     public async Task<IActionResult> Start(int id)
     {
@@ -81,6 +83,7 @@ public class PhysicalInventoryController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPost("{id}/items")]
     public async Task<IActionResult> RegisterItem(int id, [FromBody] RegisterItemRequest request)
     {
@@ -93,6 +96,7 @@ public class PhysicalInventoryController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,AUXILIAR")]
     [HttpPatch("{id}/finish")]
     public async Task<IActionResult> Finish(int id)
     {
@@ -104,6 +108,7 @@ public class PhysicalInventoryController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE")]
     [HttpPost("{id}/reconcile")]
     public async Task<IActionResult> Reconcile(int id)
     {

@@ -29,6 +29,7 @@ public class DirigentesController : ControllerBase
         return Ok(dirigente);
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,JEFE_GRUPO")]
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] CreateDirigenteRequest request)
     {
@@ -40,6 +41,7 @@ public class DirigentesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,JEFE_GRUPO")]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, [FromBody] CreateDirigenteRequest request)
     {
@@ -52,6 +54,7 @@ public class DirigentesController : ControllerBase
         catch (InvalidOperationException ex) { return BadRequest(new { message = ex.Message }); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,JEFE_GRUPO")]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id)
     {
@@ -63,6 +66,7 @@ public class DirigentesController : ControllerBase
         catch (KeyNotFoundException) { return NotFound(); }
     }
 
+    [Authorize(Roles = "ADMIN,SUPERINTENDENTE,JEFE_GRUPO")]
     [HttpPost("import")]
     public async Task<IActionResult> Import(IFormFile file)
     {

@@ -43,9 +43,9 @@
     <ng-container matColumnDef="pdfDocumentPath">
       <mat-header-cell *matHeaderCellDef>Acta PDF</mat-header-cell>
       <mat-cell *matCellDef="let l">
-        <a *ngIf="l.pdfDocumentPath" [href]="l.pdfDocumentPath" target="_blank" mat-icon-button color="primary" matTooltip="Ver PDF">
+        <button *ngIf="l.pdfDocumentPath" (click)="viewPdf(l.pdfDocumentPath)" mat-icon-button color="primary" matTooltip="Ver PDF">
           <mat-icon style="color: #7b1fa2;">picture_as_pdf</mat-icon>
-        </a>
+        </button>
         <span *ngIf="!l.pdfDocumentPath" style="color:#aaa">—</span>
       </mat-cell>
     </ng-container>
