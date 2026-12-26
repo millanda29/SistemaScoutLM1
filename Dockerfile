@@ -5,7 +5,7 @@ FROM node:22-alpine AS client-build
 WORKDIR /app/client
 
 COPY scoutasset.client/package*.json ./
-RUN npm ci --no-audit --no-fund
+RUN npm install -g npm@11.12.0 && npm ci --no-audit --no-fund
 
 COPY scoutasset.client/ ./
 RUN npm run build
