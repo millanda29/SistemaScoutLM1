@@ -39,12 +39,13 @@ git pull origin "${TARGET_BRANCH}"
 # 4. Verificar configuración de entorno y red Docker
 echo "⚙️  [3/4] Verificando entorno y redes..."
 if [ ! -f ".env" ]; then
-    echo "⚠️  Aviso: No se encontró el archivo .env."
+    echo "❌ Error: No se encontró el archivo .env."
     if [ -f ".env.example" ]; then
-        echo "   Generando .env desde .env.example..."
         cp .env.example .env
-        echo "   ⚠️  Asegúrate de editar .env con tus credenciales reales antes de continuar."
+        echo "   Se generó .env desde .env.example."
     fi
+    echo "   Configura credenciales reales en .env (ConnectionStrings, Jwt__Key, AdminSeed__Password) antes de desplegar."
+    exit 1
 fi
 
 if command -v docker >/dev/null 2>&1; then
@@ -65,7 +66,7 @@ if command -v docker >/dev/null 2>&1; then
     # 5. Reconstruir primero y luego recrear (minimiza el tiempo de corte)
     echo "🐳 [4/4] Reconstruyendo y levantando servicios con compose.yaml..."
     $DOCKER_CMD compose build
-    $DOCKER_CMD compose up -d
+    $DOCKER_CMD compose up -d --remove-orphans
     echo "✅ Servicios desplegados y actualizados correctamente."
 else
     echo "ℹ️  Docker no está disponible en este entorno. Se omitió la reconstrucción de contenedores."

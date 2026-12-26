@@ -5,7 +5,7 @@ FROM node:22-alpine AS client-build
 WORKDIR /app/client
 
 COPY scoutasset.client/package*.json ./
-RUN npm install --no-audit --no-fund --prefer-offline
+RUN npm ci --no-audit --no-fund
 
 COPY scoutasset.client/ ./
 RUN npm run build
@@ -42,6 +42,7 @@ ENV ASPNETCORE_HTTP_PORTS=8080 \
     TZ=America/Guayaquil
 
 COPY --from=build --chown=$APP_UID:$APP_UID /app/publish .
-USER $APP_UID
+RUN mkdir -p /app/App_Data/uploads/loans && chown -R $APP_UID:$APP_UID /app/App_Data
 
+USER $APP_UID
 ENTRYPOINT ["dotnet", "ScoutAsset.Server.dll"]
